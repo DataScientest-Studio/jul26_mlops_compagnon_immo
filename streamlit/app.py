@@ -495,35 +495,90 @@ if role == "admin" and page_active == PAGES_SOUTENANCE[0]:
             - **Reproductibilité et traçabilité :** assurer le suivi des données, des expérimentations et des versions du modèle.
             - **Déploiement et supervision :** rendre la solution accessible et surveiller son fonctionnement ainsi que ses performances dans le temps.
         """)
-
 ##################################################################################
-# SOUTENANCE — ONGLET 2 : ARCHITECTURE ET DONNÉES 
+# SOUTENANCE — ONGLET 2 : ARCHITECTURE ET DONNÉES
 ##################################################################################
 elif role == "admin" and page_active == PAGES_SOUTENANCE[1]:
     with st.container(key="soutenance_architecture"):
-        st.markdown(
-            '<h2 class="titre-soutenance">2. Architecture et données</h2>',
-            unsafe_allow_html=True
-        )
-        st.markdown("<hr style='border:0;border-top:1px solid #D3D9E4;margin:4px 0 12px;height:18px;'>", unsafe_allow_html=True) 
-        st.markdown("### 🎯 Objectif")
-        st.markdown(
-            "<div style='padding-left: 44px;'>"
-            "L’architecture repose sur une chaîne MLOps modulaire, automatisée et reproductible,"
-            "intégrant les différentes étapes du cycle de vie du modèle, "
-            "de la collecte et de la préparation des données jusqu’à l’entraînement, au déploiement et à la supervision."
-            "<br>"
-            "Cette organisation permet d'assurer la fiabilité, la traçabilité et la maintenabilité de la solution,"
-            "tout en facilitant son exploitation et son évolution."
-            "</div>", unsafe_allow_html=True
-        )
 
-        # Image architecture
+        st.markdown('<h2 class="titre-soutenance">2. Architecture et données</h2>', unsafe_allow_html=True)
+        st.markdown("<hr style='border:0;border-top:1px solid #D3D9E4;margin:4px 0 12px;height:18px;'>", unsafe_allow_html=True)
+
+        # OBJECTIF
+        st.markdown("### 🎯 Objectif")
+        st.markdown("<div style='padding-left:44px;'>L’architecture repose sur une chaîne MLOps modulaire, automatisée et reproductible, intégrant les différentes étapes du cycle de vie du modèle, de la collecte et de la préparation des données jusqu’à l’entraînement, au déploiement et à la supervision.<br>Cette organisation permet d'assurer la fiabilité, la traçabilité et la maintenabilité de la solution, tout en facilitant son exploitation et son évolution.</div>", unsafe_allow_html=True)
+
+        # IMAGE — ARCHITECTURE GLOBALE
+        st.markdown("<div style='height:30px;'></div>", unsafe_allow_html=True)
         image_architecture = Path(__file__).resolve().parent / "images" / "Architecture_mlops.png"
+
         if image_architecture.is_file():
-            st.image(str(image_architecture), width=1000)
+            col_gauche, col_centre, col_droite = st.columns([1, 7, 1])
+            with col_centre:
+                st.image(str(image_architecture), use_container_width=True)
         else:
             st.error("Image introuvable : images/Architecture_mlops.png")
+
+        st.markdown("<div style='height:35px;'></div>", unsafe_allow_html=True)
+
+        # POSTGRESQL — ORGANISATION DES DONNÉES
+        st.markdown("### 🗄️ PostgreSQL — Organisation des données")
+        st.markdown("<div style='padding-left:44px;font-size:17px;line-height:1.5;'>PostgreSQL centralise les données immobilières, les métadonnées et les informations de suivi des prédictions et du monitoring.</div>", unsafe_allow_html=True)
+        st.markdown("<div style='height:25px;'></div>", unsafe_allow_html=True)
+
+        # IMAGES POSTGRESQL — DANS L'ORDRE
+        captures_postgres = [
+            ("postgres_immobilier_schemas_global.png", "Schéma global PostgreSQL", "."),
+            ("postgres_immobilier_bases_metadata_tables.png", "Tables métier et métadonnées", "."),
+            ("postgres_immobilier_monitoring_table_predictionsLog.png", "Monitoring — Journal des prédictions", "."),
+            ("postgres_immobilier_monitoring_table_mlMetrics.png", "Monitoring — Métriques ML", "."),
+            ("postgres_table_metadata.raw_datasets_detailMetadonnees.png", "Métadonnées — Jeux de données bruts", "."),
+            ("postgres_table_metadata.prepared_detailMetadonnees.png", "Métadonnées — Données préparées", ".")
+        ]
+
+        #image une apres autre
+        # for fichier, titre, description in captures_postgres:
+        #     st.markdown("<div style='font-size:17px;line-height:1.5;'><strong>" + titre + " :</strong> " + description + "</div>", unsafe_allow_html=True)
+        #     st.markdown("<div style='height:45px;'></div>", unsafe_allow_html=True)
+        #     chemin_image = Path(__file__).resolve().parent / "images" / fichier
+
+        #     if chemin_image.is_file():
+        #         st.image(str(chemin_image), width="stretch")
+        #     else:
+        #         st.warning(f"Capture introuvable : images/{fichier}")
+        #     st.markdown("<div style='height:30px;'></div>", unsafe_allow_html=True)
+
+        # st.markdown("<div style='height:40px;'></div>", unsafe_allow_html=True)
+
+        # 4 PREMIÈRES IMAGES — PLEINE LARGEUR
+        for fichier, titre, description in captures_postgres[:-2]:
+            st.markdown(f"<div style='font-size:17px;line-height:1.5;'><strong>{titre} :</strong> {description}</div>", unsafe_allow_html=True)
+            st.markdown("<div style='height:45px;'></div>", unsafe_allow_html=True)
+
+            chemin_image = Path(__file__).resolve().parent / "images" / fichier
+
+            if chemin_image.is_file():
+                st.image(str(chemin_image), width="stretch")
+            else:
+                st.warning(f"Capture introuvable : images/{fichier}")
+            st.markdown("<div style='height:30px;'></div>", unsafe_allow_html=True)
+
+        # 2 DERNIÈRES IMAGES — CÔTE À CÔTE
+        col1, col2 = st.columns(2, gap="medium")
+
+        for col, (fichier, titre, description) in zip([col1, col2], captures_postgres[-2:]):
+            with col:
+                st.markdown(f"<div style='font-size:17px;line-height:1.5;'><strong>{titre} :</strong> {description}</div>", unsafe_allow_html=True)
+                st.markdown("<div style='height:45px;'></div>", unsafe_allow_html=True)
+
+                chemin_image = Path(__file__).resolve().parent / "images" / fichier
+
+                if chemin_image.is_file():
+                    st.image(str(chemin_image), width="stretch")
+                else:
+                    st.warning(f"Capture introuvable : images/{fichier}")
+
+        st.markdown("<div style='height:40px;'></div>", unsafe_allow_html=True)
 
 ##################################################################################
 # SOUTENANCE — ONGLET 3 : MODÈLE ET MLFLOW
@@ -534,27 +589,31 @@ elif role == "admin" and page_active == PAGES_SOUTENANCE[2]:
             '<h2 class="titre-soutenance">3. Modèle et MLflow</h2>',
             unsafe_allow_html=True
         )
-        st.markdown("<hr style='border:0;border-top:1px solid #D3D9E4;margin:4px 0 12px;height:18px;'>", unsafe_allow_html=True)
+        st.markdown(
+            "<hr style='border:0;border-top:1px solid #D3D9E4;margin:4px 0 12px;height:18px;'>",
+            unsafe_allow_html=True
+        )
 
         # OBJECTIF
         st.markdown(
             "<div style='font-size:17px;line-height:1.5;'>"
-            "<strong> Objectif :</strong> "
+            "<strong>Objectif :</strong> "
             "Centraliser le suivi des entraînements du modèle XGBoost, "
             "comparer les performances, gérer les versions et conserver "
             "les artefacts avec MLflow et MinIO."
             "</div>",
             unsafe_allow_html=True
         )
-        st.markdown("<div style='height:25px;'></div>", unsafe_allow_html=True) 
+
+        st.markdown("<div style='height:25px;'></div>", unsafe_allow_html=True)
 
         st.markdown("### 📊 Suivi et gestion des modèles")
 
-        # Taille des libellés radio pour la soutenance (onglet 3 uniquement)
+        # Taille des libellés radio pour la soutenance
         st.markdown(
             "<style>"
-            ".st-key-soutenance_mlflow_details [data-testid='stRadio'] p "
-            "{ font-size:16px !important; }"
+            ".st-key-soutenance_mlflow_details [data-testid='stRadio'] p {"
+            "font-size:16px !important; }"
             "</style>",
             unsafe_allow_html=True
         )
@@ -569,7 +628,6 @@ elif role == "admin" and page_active == PAGES_SOUTENANCE[2]:
                 key="capture_mlflow"
             )
 
-            # Description et image selon le radio sélectionné
             contenus = {
                 "Tracking": {
                     "titre": "MLflow Tracking — Suivi des expérimentations",
@@ -587,10 +645,10 @@ elif role == "admin" and page_active == PAGES_SOUTENANCE[2]:
                         "conserver leur historique et identifier la version "
                         "retenue pour les prédictions."
                     ),
-                    "image": "mlflow_registry.png"
+                    "images": ["mlflow_registry.png", "mlflow_detail_model.png"]
                 },
                 "Champion et MinIO": {
-                    "titre": "Champion et MinIO ",
+                    "titre": "Champion et MinIO",
                     "description": (
                         "Utiliser l'alias Champion pour identifier le modèle "
                         "sélectionné et stocker ses artefacts dans MinIO, "
@@ -599,7 +657,9 @@ elif role == "admin" and page_active == PAGES_SOUTENANCE[2]:
                     "image": "mlflow_minio_champion.png"
                 }
             }
+
             contenu = contenus[choix]
+
             st.markdown(
                 f"<div style='font-size:17px; line-height:1.5;'>"
                 f"<strong>{contenu['titre']} :</strong> "
@@ -608,15 +668,38 @@ elif role == "admin" and page_active == PAGES_SOUTENANCE[2]:
                 unsafe_allow_html=True
             )
 
-            # Une seule image affichée à la fois via radio
             st.markdown("<div style='height:40px;'></div>", unsafe_allow_html=True)
-            image_path = ( Path(__file__).resolve().parent / "images" / contenu["image"])
 
-            if image_path.is_file():
-                st.image(str(image_path), width=1000)
+            # CAS 1 : plusieurs images
+            if "images" in contenu:
+                for i, fichier in enumerate(contenu["images"]):
+                    if choix == "Model Registry" and i == 1:
+                        st.markdown(
+                            "<div style='font-size:17px; line-height:1.5;'>"
+                            "Détail de l’entraînement du modèle XGBoost associé à l’alias Champion."
+                            "</div>",
+                            unsafe_allow_html=True
+                        )
+                        st.markdown("<div style='height:20px;'></div>", unsafe_allow_html=True)
+
+                    image_path = Path(__file__).resolve().parent / "images" / fichier
+
+                    if image_path.is_file():
+                        st.image(str(image_path), width=1000)
+                    else:
+                        st.warning(f"Capture introuvable : images/{fichier}")
+
+                    st.markdown("<div style='height:30px;'></div>", unsafe_allow_html=True)
+
+            # CAS 2 : une seule image
             else:
-                st.warning(f"Capture introuvable : {contenu['image']}")
-        
+                image_path = Path(__file__).resolve().parent / "images" / contenu["image"]
+
+                if image_path.is_file():
+                    st.image(str(image_path), width=1000)
+                else:
+                    st.warning(f"Capture introuvable : images/{contenu['image']}")
+
         st.markdown("<div style='height:40px;'></div>", unsafe_allow_html=True)
 
 ##################################################################################
@@ -868,9 +951,15 @@ elif role == "admin" and page_active == PAGES_SOUTENANCE[4]:
 elif role == "admin" and page_active == PAGES_SOUTENANCE[5]:
     with st.container(key="soutenance_airflow"):
 
-        st.markdown(""" <h2 class="titre-soutenance">6. Automatisation avec Airflow</h2>
-            <hr style="border:0; border-top:1px solid #D3D9E4; margin:4px 0 12px; height:18px;">
-            """, unsafe_allow_html=True )
+        st.markdown(
+            """
+            <h2 class="titre-soutenance">6. Automatisation avec Airflow</h2>
+            <hr style="border:0; border-top:1px solid #D3D9E4;
+                       margin:4px 0 12px; height:18px;">
+            """,
+            unsafe_allow_html=True
+        )
+
         # OBJECTIF
         st.markdown(
             "<div style='font-size:17px;line-height:1.5;'>"
@@ -883,7 +972,7 @@ elif role == "admin" and page_active == PAGES_SOUTENANCE[5]:
 
         st.markdown("<div style='height:25px;'></div>", unsafe_allow_html=True)
 
-        # PIPELINE MLOPS
+        ################### PIPELINE MLOPS        
         st.markdown("### ⚙️ Orchestration du pipeline MLOps")
 
         etapes_airflow = [
@@ -918,8 +1007,8 @@ elif role == "admin" and page_active == PAGES_SOUTENANCE[5]:
                 )
 
         st.markdown("<div style='height:35px;'></div>", unsafe_allow_html=True)
-
-        # CAPTURE AIRFLOW
+        
+        ################### DAG AIRFLOW ET SUIVI DES EXÉCUTIONS
         st.markdown("### 🔄 DAG Airflow et suivi des exécutions")
 
         st.markdown(
@@ -931,18 +1020,63 @@ elif role == "admin" and page_active == PAGES_SOUTENANCE[5]:
             unsafe_allow_html=True
         )
 
+        # IMAGE 1 — VUE GLOBALE AIRFLOW
         st.markdown("<div style='height:35px;'></div>", unsafe_allow_html=True)
-
         image_airflow = (Path(__file__).resolve().parent / "images" / "airflow_dag.png")
 
         if image_airflow.is_file():
-            col_gauche, col_centre, col_droite = st.columns([1, 10, 1])
-
-            with col_centre:
-                st.image(str(image_airflow), use_container_width=True)
-                st.caption("Pipeline MLOps orchestré avec Airflow")
+            st.image(str(image_airflow), width="stretch")
+            st.caption("Pipeline MLOps orchestré avec Airflow")
         else:
             st.warning("Capture introuvable : images/airflow_dag.png")
+
+        st.markdown("<div style='height:30px;'></div>", unsafe_allow_html=True)
+
+        ############ DAG TRAINING
+        st.markdown(
+            "<div style='font-size:17px;line-height:1.5;'>"
+            "<strong>DAG Training :</strong> "
+            "Automatise la préparation des données, l'entraînement du modèle "
+            "XGBoost et le suivi des résultats dans MLflow."
+            "</div>",
+            unsafe_allow_html=True
+        )
+
+        # IMAGE 2 — DAG TRAINING
+        st.markdown("<div style='height:35px;'></div>", unsafe_allow_html=True)
+        image_training = (Path(__file__).resolve().parent / "images" / "airflow_trainingDAG.png")
+
+        if image_training.is_file():
+            st.image(str(image_training), width="stretch")
+            st.caption("DAG d'entraînement du modèle immobilier")
+        else:
+            st.warning("Capture introuvable : images/airflow_trainingDAG.png")
+
+        st.markdown("<div style='height:30px;'></div>", unsafe_allow_html=True)
+
+        #################### DAG MONITORING
+        st.markdown(
+            "<div style='font-size:17px;line-height:1.5;'>"
+            "<strong>DAG Monitoring :</strong> "
+            "Automatise la détection des dérives avec Evidently "
+            "et l'export des métriques vers PostgreSQL pour leur supervision."
+            "</div>",
+            unsafe_allow_html=True
+        )
+
+        # IMAGE 3 — DAG MONITORING
+        st.markdown("<div style='height:35px;'></div>", unsafe_allow_html=True)
+        image_monitoring = (
+            Path(__file__).resolve().parent / "images" / "airflow_monitoringDAG.png"
+        )
+
+        if image_monitoring.is_file():
+            st.image(str(image_monitoring), width="stretch")
+            st.caption("DAG de monitoring et de détection des dérives")
+        else:
+            st.warning("Capture introuvable : images/airflow_monitoringDAG.png")
+            st.markdown("<div style='height:40px;'></div>", unsafe_allow_html=True)
+
 ##################################################################################
 # SOUTENANCE — ONGLET 7 : MONITORING ET DRIFT
 ##################################################################################
@@ -981,20 +1115,14 @@ elif role == "admin" and page_active == PAGES_SOUTENANCE[6]:
             "</div>",
             unsafe_allow_html=True
         )
-
-        st.markdown("<div style='height:20px;'></div>", unsafe_allow_html=True)
+        st.markdown("<div style='height:30px;'></div>", unsafe_allow_html=True)
 
         # IMAGE 1 — EVIDENTLY
-        image_evidently = (
-            Path(__file__).resolve().parent / "images" / "evidently.png"
-        )
+        image_evidently = (Path(__file__).resolve().parent / "images" / "evidently.png")
 
         if image_evidently.is_file():
-            col_gauche, col_centre, col_droite = st.columns([1, 10, 1])
-
-            with col_centre:
-                st.image(str(image_evidently), use_container_width=True)
-                st.caption("Rapport de monitoring Evidently")
+            st.image(str(image_evidently), width="stretch")
+            st.caption("Rapport de monitoring Evidently")
         else:
             st.warning("Capture introuvable : images/evidently.png")
 
@@ -1006,17 +1134,14 @@ elif role == "admin" and page_active == PAGES_SOUTENANCE[6]:
         )
 
         if image_evidently_drift.is_file():
-            col_gauche, col_centre, col_droite = st.columns([1, 10, 1])
-
-            with col_centre:
-                st.image(str(image_evidently_drift), use_container_width=True)
-                st.caption("Analyse des dérives des données avec Evidently")
+            st.image(str(image_evidently_drift), width="stretch")
+            st.caption("Analyse des dérives des données avec Evidently")
         else:
             st.warning("Capture introuvable : images/evidently_drift.png")
 
         st.markdown("<div style='height:35px;'></div>", unsafe_allow_html=True)
 
-        ################## PROMETHEUS / GRAFANA 
+         ################## PROMETHEUS / GRAFANA
         st.markdown("### 📈 Prometheus et Grafana — Supervision")
 
         st.markdown(
@@ -1028,21 +1153,40 @@ elif role == "admin" and page_active == PAGES_SOUTENANCE[6]:
             unsafe_allow_html=True
         )
 
-        st.markdown("<div style='height:20px;'></div>", unsafe_allow_html=True)
+        st.markdown("<div style='height:25px;'></div>", unsafe_allow_html=True)
 
-        # IMAGE 3 — GRAFANA
-        image_grafana = (
-            Path(__file__).resolve().parent / "images" / "grafana.png"
-        )
+        # LES 5 IMAGES DANS L'ORDRE
+        captures_grafana = [
+            # ("grafana_dashboard_ApiDePrediction.png", "Grafana — API de prédiction", "Description à compléter..."),
+            ("grafana_dashboard_ApiDePrediction.png", "Grafana — API de prédiction", "."),
+            ("grafana_dashboard_infraHoteServices_All.png", "Grafana — Infrastructure et services", "."),
+            ("grafana_dashboard_mlDataDrift.png", "Grafana — Dérives des données", "."),
+            ("grafana_dashboard_pipelineDataModels.png", "Grafana — Pipeline et modèles", "."),
+            ("prometheus_targetHealht_page.png", "Prometheus — État des cibles", ".")
+        ]
 
-        if image_grafana.is_file():
-            col_gauche, col_centre, col_droite = st.columns([1, 10, 1])
+        for fichier, titre, description in captures_grafana:
 
-            with col_centre:
-                st.image(str(image_grafana), use_container_width=True)
-                st.caption("Tableau de bord de supervision Grafana")
-        else:
-            st.warning("Capture introuvable : images/grafana.png")
+            # TITRE EN GRAS + DESCRIPTION SUR UNE LIGNE
+            st.markdown(
+                "<div style='font-size:17px;line-height:1.5;'>"
+                f"<strong>{titre} :</strong> {description}"
+                "</div>",
+                unsafe_allow_html=True
+            )
+
+            st.markdown("<div style='height:30px;'></div>", unsafe_allow_html=True)
+            # AFFICHAGE DE L'IMAGE
+            chemin_image = (
+                Path(__file__).resolve().parent / "images" / fichier
+            )
+
+            if chemin_image.is_file():
+                st.image(str(chemin_image), width="stretch")
+            else:
+                st.warning(f"Capture introuvable : images/{fichier}")
+
+            st.markdown("<div style='height:40px;'></div>", unsafe_allow_html=True)
 
 ##################################################################################
 # SOUTENANCE — ONGLET 8 : BILAN ET PERSPECTIVES
