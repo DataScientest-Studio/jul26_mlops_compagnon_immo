@@ -1,9 +1,9 @@
 """Journal des prédictions : une ligne dans monitoring.prediction_logs par appel de /predict/.
 
-C'est la source des « données courantes » du DAG de monitoring Evidently. L'insertion ne doit
-jamais faire échouer une prédiction : toute erreur est journalisée et comptée (métrique
-prediction_log_errors_total), pas propagée. Les erreurs de retour du prix réel remontent,
-elles, à l'API pour que le formulaire n'annonce pas un succès non enregistré.
+Source des "données courantes" du monitoring Evidently. Une erreur d'insertion est journalisée
+et comptée (prediction_log_errors_total) sans faire échouer la prédiction. 
+Les erreurs de retour du prix réel remontent, elles, à l'API pour que le formulaire n'annonce pas 
+un succès non enregistré.
 """
 
 import logging
@@ -29,25 +29,32 @@ def _get_engine():
             _engine = create_engine(url, pool_pre_ping=True, pool_size=2, max_overflow=2)
         return _engine
 
-
 def enregistrer_prediction(request_id: str, model_version: int, caracteristiques: dict,
                            prix_m2_estime: float, valeur_totale_estimee: float,
                            erreurs=None) -> bool:
     """Retourne True si la ligne est écrite. `erreurs` : compteur Prometheus optionnel."""
+    requete = text("""
+        INSERT INTO monitoring.prediction_logs
+            (created_at, request_id, model_version, code_commune, type_local,
+             surface_reelle_bati, nombre_pieces_principales, surface_terrain,
+             latitude, longitude, distance_lyon_km, nombre_lots, annee_mutation,
+             niveau_vie_median, densite_population, prix_m2_estime, valeur_totale_estimee)
+        VALUES (:cree, :req, :version, :code_commune, :type_local,
+                :surface_reelle_bati, :nombre_pieces_principales, :surface_terrain,
+                :latitude, :longitude, :distance_lyon_km, :nombre_lots, :annee_mutation,
+                :niveau_vie_median, :densite_population, :prix, :total)
+    """)
+    parametres = {
+        "cree": datetime.now(timezone.utc),
+        "req": request_id,
+        "version": int(model_version),
+        **caracteristiques,
+        "prix": prix_m2_estime,
+        "total": valeur_totale_estimee,
+    }
     try:
         with _get_engine().begin() as cx:
-            cx.execute(text("""
-                INSERT INTO monitoring.prediction_logs
-                    (created_at, request_id, model_version, code_commune, type_local,
-                     surface_reelle_bati, nombre_pieces_principales, surface_terrain,
-                     latitude, longitude, distance_lyon_km, nombre_lots, annee_mutation,
-                     niveau_vie_median, densite_population, prix_m2_estime, valeur_totale_estimee)
-                VALUES (:cree, :req, :version, :code_commune, :type_local,
-                        :surface_reelle_bati, :nombre_pieces_principales, :surface_terrain,
-                        :latitude, :longitude, :distance_lyon_km, :nombre_lots, :annee_mutation,
-                        :niveau_vie_median, :densite_population, :prix, :total)
-            """), {"cree": datetime.now(timezone.utc), "req": request_id, "version": int(model_version),
-                   **caracteristiques, "prix": prix_m2_estime, "total": valeur_totale_estimee})
+            cx.execute(requete, parametres)
         return True
     except Exception:
         log.exception("Échec d'écriture dans monitoring.prediction_logs (request_id=%s)", request_id)
@@ -59,7 +66,7 @@ def enregistrer_prediction(request_id: str, model_version: int, caracteristiques
 def renseigner_prix_reel(request_id: str, prix_total_reel) -> dict:
     """Complète une ligne existante. Le verrou protège les soumissions concurrentes.
 
-    LookupError : prédiction absente ; ValueError : retour différent déjà présent.
+    LookupError : prédiction absente. ValueError : retour différent déjà présent.
     Les erreurs de base remontent à l'endpoint.
     """
     with _get_engine().begin() as cx:

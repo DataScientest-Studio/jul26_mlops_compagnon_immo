@@ -1,8 +1,8 @@
 """Étapes du DAG d'entraînement (logique pure, testable sans Airflow).
 
 Chaque étape reçoit et renvoie seulement de petites valeurs JSON (IDs, compteurs) : les
-jeux de données passent d'une tâche à l'autre par le dépôt Git/DVC partagé, jamais
-par la mémoire, puisque chaque tâche Airflow est un processus distinct.
+jeux de données passent d'une tâche à l'autre par le dépôt Git/DVC partagé, non
+par la mémoire, chaque tâche Airflow étant un processus distinct.
 
   Tâche 1  collecter -> versionner_brut -> preparer -> versionner_prepare -> charger
   Tâche 2  entrainer
@@ -24,10 +24,10 @@ CHEMIN_PREPARE = "prepared/transactions_immobilieres.parquet"
 TABLE_CHARGEE = "public.transactions_immobilieres"
 
 
-# ----------------------------------------------------------------- tâche 1
+# --------------------------- tâche 1 -------------------------------------- 
 
 def collecter(dag_run_id: str) -> dict:
-    """run_pipeline.py, étape 2 : DVF + INSEE -> parquet dans le dépôt DVC (pas encore versionnés)."""
+    """DVF + INSEE -> parquet dans le dépôt DVC (pas encore versionnés)."""
     from src.data.collecte import DVF_URL, INSEE_URL, collecter as collecter_sources
 
     meta.creer_tables()
@@ -90,14 +90,13 @@ def charger(prepare: dict) -> dict:
     return prepare
 
 
-# ----------------------------------------------------------------- tâche 2
+# ----------------------------- tâche 2 ------------------------------------ 
 
 def entrainer(prepare: dict) -> dict:
     """training.py sur la table qui vient d'être chargée. La promotion est laissée à la tâche 3."""
     from src.models.training import entrainer as entrainer_modele
 
-    _, metriques = entrainer_modele(prepared_dataset_id=prepare["prepared_dataset_id"],
-                                    promouvoir=False)
+    _, metriques = entrainer_modele(prepared_dataset_id=prepare["prepared_dataset_id"], promouvoir=False)
     meta.enregistrer_modele(metriques["version_mlflow"], metriques["run_id"],
                             prepare["prepared_dataset_id"], metriques)
     return {"version": metriques["version_mlflow"], "run_id": metriques["run_id"],
@@ -105,7 +104,7 @@ def entrainer(prepare: dict) -> dict:
             "prepared_dataset_id": prepare["prepared_dataset_id"]}
 
 
-# ----------------------------------------------------------------- tâche 3
+# ---------------------------- tâche 3 ------------------------------------- 
 
 def promouvoir(modele: dict) -> dict:
     from src.models.promotion import promouvoir_candidat

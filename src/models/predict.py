@@ -14,10 +14,7 @@ from mlflow import MlflowClient
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import URL
 
-from src.features.geolocalisation import (
-    coordonnees_quartier,
-    calculer_distance
-)
+from src.features.geolocalisation import coordonnees_quartier, calculer_distance
 
 load_dotenv()
 
@@ -28,9 +25,7 @@ ALIAS_CHAMPION = "champion"
 MLFLOW_MODEL_URI = f"models:/{NOM_MODELE}@{ALIAS_CHAMPION}"   # conservé pour compatibilité
 CARACTERISTIQUES = [ "code_commune", "type_local", "surface_reelle_bati", "nombre_pieces_principales", "latitude", "longitude", "distance_lyon_km", "surface_terrain", "nombre_lots", "annee_mutation", "niveau_vie_median", "densite_population"]
 
-# Le champion n'est plus rechargé à chaque requête: on le garde en mémoire et on revérifie
-# l'alias au plus toutes les DUREE_CACHE_S secondes (promotion prise en compte
-# en moins d'une minute, sans redémarrer l'API).
+# Le champion est gardé en mémoire ; son alias est revérifié toutes les DUREE_CACHE_S secondes.
 DUREE_CACHE_S = float(os.getenv("CHAMPION_CACHE_SECONDS", "60"))
 
 _verrou = threading.Lock()
@@ -56,8 +51,8 @@ def champion():
     dans prediction_logs est ainsi toujours celle qui a réellement répondu.
     """
     with _verrou:
-        maintenant = time.monotonic()
-        if _cache["modele"] is None or maintenant >= _cache["expire"]:
+        now = time.monotonic()
+        if _cache["modele"] is None or now >= _cache["expire"]:
             try:
                 mlflow.set_tracking_uri(os.getenv("MLFLOW_TRACKING_URI", "http://localhost:5000"))
                 version = int(MlflowClient().get_model_version_by_alias(NOM_MODELE, ALIAS_CHAMPION).version)
@@ -65,19 +60,16 @@ def champion():
                     _cache["modele"] = mlflow.pyfunc.load_model(f"models:/{NOM_MODELE}/{version}")
                     _cache["version"] = version
                     log.info("Champion chargé : V%s", version)
-                _cache["expire"] = maintenant + DUREE_CACHE_S
+                _cache["expire"] = now + DUREE_CACHE_S
             except Exception:
                 if _cache["modele"] is None:
                     raise                      # rien à servir : l'erreur remonte (HTTP 503)
                 log.exception("MLflow injoignable : on garde le champion V%s en mémoire", _cache["version"])
-                _cache["expire"] = maintenant + 10
+                _cache["expire"] = now + 10
         return _cache["modele"], _cache["version"]
 
 
-def predire(code_commune, type_local,
-            surface_reelle_bati, nombre_pieces_principales,
-            code_quartier, surface_terrain=None):
-
+def predire( code_commune, type_local, surface_reelle_bati, nombre_pieces_principales, code_quartier, surface_terrain=None):
     code_commune = str(code_commune).zfill(5)
 
     # Récupérer les coordonnées du quartier IRIS
@@ -152,7 +144,7 @@ def predire(code_commune, type_local,
     }])[CARACTERISTIQUES]
 
 
-    # 4. Récupérer le Champion (en mémoire, rafraîchi périodiquement)
+    # Récupérer le Champion (en mémoire, rafraîchi périodiquement)
     modele, version = champion()
 
     # Copie des entrées exactes, avant le prétraitement interne du pipeline.
@@ -162,7 +154,7 @@ def predire(code_commune, type_local,
         for nom, valeur in logement.to_dict(orient="records")[0].items()
     }
 
-    # 5. Effectuer la prédiction
+    # Effectuer la prédiction
     prix_m2 = float(modele.predict(logement)[0])
 
     return {
@@ -171,5 +163,5 @@ def predire(code_commune, type_local,
             prix_m2 * surface_reelle_bati, 2
         ),
         "model_version": version,
-        "caracteristiques": caracteristiques,  # contrat interne, retiré par l'API
+        "caracteristiques": caracteristiques,
     }

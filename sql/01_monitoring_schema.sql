@@ -1,8 +1,7 @@
--- À lancer dans la base de l’application.
+-- Journal des prédictions de l'API, utilisé par le monitoring (schéma monitoring).
 
 CREATE SCHEMA IF NOT EXISTS monitoring;
 
--- Prédictions enregistrées par l’API pour le suivi du modèle.
 CREATE TABLE IF NOT EXISTS monitoring.prediction_logs (
     id BIGSERIAL PRIMARY KEY,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
@@ -29,21 +28,3 @@ CREATE TABLE IF NOT EXISTS monitoring.prediction_logs (
 
 CREATE INDEX IF NOT EXISTS idx_prediction_logs_version_date
     ON monitoring.prediction_logs (model_version, created_at);
-
--- Chaque ligne contient une métrique calculée lors d’un run de monitoring.
-CREATE TABLE IF NOT EXISTS monitoring.ml_metrics (
-    id BIGSERIAL PRIMARY KEY,
-    computed_at TIMESTAMPTZ NOT NULL,
-    dag_run_id TEXT NOT NULL,
-    model_version INTEGER NOT NULL,
-    prepared_dataset_id TEXT,
-    window_start TIMESTAMPTZ,
-    window_end TIMESTAMPTZ,
-    metric_name TEXT NOT NULL,
-    column_name TEXT NOT NULL DEFAULT '',
-    value DOUBLE PRECISION NOT NULL,
-    CONSTRAINT uq_ml_metrics_run UNIQUE (dag_run_id, metric_name, column_name)
-);
-
-CREATE INDEX IF NOT EXISTS idx_ml_metrics_latest
-    ON monitoring.ml_metrics (metric_name, column_name, computed_at DESC);

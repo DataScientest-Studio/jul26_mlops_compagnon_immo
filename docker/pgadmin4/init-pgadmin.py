@@ -1,3 +1,5 @@
+"""Déclare le serveur PostgreSQL dans pgAdmin, puis lance l'entrypoint de pgAdmin."""
+
 import json
 import os
 from pathlib import Path

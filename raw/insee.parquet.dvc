@@ -1,5 +1,5 @@
 outs:
-- md5: 4270720e13e6c464b5ea4e00c81cbb4d
+- md5: d7c7fce47fe4830e6ed4ed58c704a2aa
   size: 98993
   hash: md5
   path: insee.parquet

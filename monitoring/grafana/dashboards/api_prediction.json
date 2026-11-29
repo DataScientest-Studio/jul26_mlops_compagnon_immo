@@ -28,7 +28,7 @@
       "id": 11,
       "type": "stat",
       "title": "API",
-      "description": "Prometheus arrive-t-il à lire GET /metrics sur prediction_api ?",
+      "description": "UP : Prometheus collecte les métriques de l'API. DOWN : l'API est arrêtée ou injoignable. Une alerte part après 2 minutes.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -110,7 +110,7 @@
       "id": 12,
       "type": "stat",
       "title": "Requêtes /predict (5 min)",
-      "description": "",
+      "description": "Nombre moyen de demandes envoyées à /predict par minute, calculé sur les 5 dernières minutes. Mesure l'activité du service.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -172,7 +172,7 @@
       "id": 13,
       "type": "stat",
       "title": "Erreurs serveur (1 h)",
-      "description": "Part des réponses 5xx. Les 404 (commune ou type de logement inconnu) sont des erreurs de saisie, comptées à part.",
+      "description": "Part des demandes à /predict terminées par une erreur serveur (5xx) sur la dernière heure. Orange dès 1 %, rouge dès 5 %. Les erreurs de saisie (404) sont exclues.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -240,8 +240,8 @@
     {
       "id": 14,
       "type": "stat",
-      "title": "Latence p95 (5 min)",
-      "description": "",
+      "title": "Latence p95 /predict/ : HTTP 200 (5 min)",
+      "description": "95e percentile estimé des durées HTTP de /predict/ pour les réponses 200, sur une fenêtre glissante de 5 minutes. Orange dès 0,5 s, rouge dès 1 s.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -258,7 +258,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{job=\"inference_api\", path=\"/predict/\"}[5m])))",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{job=\"inference_api\", path=\"/predict/\", status=\"200\"}[5m])))",
           "legendFormat": "__auto",
           "refId": "A",
           "editorMode": "code",
@@ -311,7 +311,7 @@
       "id": 15,
       "type": "stat",
       "title": "Échecs d'écriture du journal (24 h)",
-      "description": "Chaque échec est une prédiction absente de monitoring.prediction_logs, donc du monitoring de drift. Doit rester à 0.",
+      "description": "Prédictions servies mais non enregistrées dans le journal monitoring.prediction_logs sur 24 h, donc absentes de l'analyse de drift. Valeur attendue : 0.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -377,7 +377,7 @@
       "id": 16,
       "type": "timeseries",
       "title": "Requêtes /predict par code HTTP",
-      "description": "",
+      "description": "Requêtes à /predict par minute, par code HTTP.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -444,8 +444,8 @@
     {
       "id": 17,
       "type": "timeseries",
-      "title": "Latence /predict (p50, p95, p99)",
-      "description": "",
+      "title": "Latence /predict/ : HTTP 200 (p50, p95, p99)",
+      "description": "Quantiles estimés des durées HTTP de /predict/ pour les réponses 200. Chaque point couvre les 5 minutes précédentes. Durée mesurée par le middleware, pas uniquement le temps de calcul du modèle.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -462,7 +462,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.5, sum by (le) (rate(http_request_duration_seconds_bucket{job=\"inference_api\", path=\"/predict/\"}[5m])))",
+          "expr": "histogram_quantile(0.5, sum by (le) (rate(http_request_duration_seconds_bucket{job=\"inference_api\", path=\"/predict/\", status=\"200\"}[5m])))",
           "legendFormat": "p50",
           "refId": "A",
           "editorMode": "code"
@@ -472,7 +472,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{job=\"inference_api\", path=\"/predict/\"}[5m])))",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{job=\"inference_api\", path=\"/predict/\", status=\"200\"}[5m])))",
           "legendFormat": "p95",
           "refId": "B",
           "editorMode": "code"
@@ -482,7 +482,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.99, sum by (le) (rate(http_request_duration_seconds_bucket{job=\"inference_api\", path=\"/predict/\"}[5m])))",
+          "expr": "histogram_quantile(0.99, sum by (le) (rate(http_request_duration_seconds_bucket{job=\"inference_api\", path=\"/predict/\", status=\"200\"}[5m])))",
           "legendFormat": "p99",
           "refId": "C",
           "editorMode": "code"
@@ -533,7 +533,7 @@
       "id": 18,
       "type": "timeseries",
       "title": "Prédictions par version de modèle",
-      "description": "Après une promotion, la nouvelle version apparaît dans la minute (cache du champion de 60 s dans l'API).",
+      "description": "Prédictions servies par minute, par version du modèle. Montre quelle version répond aux demandes ; après une promotion, la courbe passe de l'ancienne à la nouvelle version.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -669,7 +669,7 @@
       "id": 20,
       "type": "timeseries",
       "title": "Prix au m² estimé : médiane et p10 / p90",
-      "description": "Estimée à partir des tranches de l'histogramme (précision limitée) : sert à voir une dérive grossière en temps réel, le calcul fin est fait par le DAG de monitoring.",
+      "description": "Estimée à partir des tranches de l'histogramme (précision limitée) : peux donner une première indication approximative de la dérive en temps réel, le calcul fin est fait par le DAG de monitoring et rapport Evidently.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -757,7 +757,7 @@
       "id": 21,
       "type": "timeseries",
       "title": "Prédictions journalisées en base (24 h glissantes)",
-      "description": "Lu dans monitoring.prediction_logs par sql_exporter. Doit suivre la courbe des prédictions servies par l'API.",
+      "description": "Prédictions enregistrées dans monitoring.prediction_logs sur les dernières 24 h, par version.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"

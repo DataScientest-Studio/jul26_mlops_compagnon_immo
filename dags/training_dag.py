@@ -1,8 +1,8 @@
 """DAG d'entraînement : données -> snapshots DVC -> PostgreSQL -> entraînement -> promotion.
 
   Tâche 1 - Données       collecter -> versionner_brut -> preparer -> versionner_prepare -> charger
-  Tâche 2 - Entraînement  entrainer          (MLflow : paramètres, métriques, artefacts, Registry)
-  Tâche 3 - Promotion     promouvoir         (rapport Evidently champion/candidat, alias champion)
+  Tâche 2 - Entraînement  entrainer (MLflow : paramètres, métriques, artefacts, Registry)
+  Tâche 3 - Promotion     promouvoir (rapport Evidently champion/candidat, alias champion)
 
 Déclenchement manuel par défaut. Les données sont versionnées avec DVC.
 """

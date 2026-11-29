@@ -1,8 +1,7 @@
 """Tâche 3 du DAG d'entraînement : comparaison champion / candidat et promotion.
 
-Ne dépend que de MLflow (serveur + artefacts) : le jeu de test et les prédictions du candidat
-ont été enregistrés dans les artefacts du run lors de l'entraînement, donc cette
-tâche peut tourner dans un autre processus que l'entraînement, sans rien avoir en mémoire.
+Seul MLflow est nécessaire : le jeu de test et les prédictions du candidat sont dans les
+artefacts de son run, la tâche peut donc s'exécuter dans un autre processus que l'entraînement.
 """
 
 import logging
@@ -13,9 +12,7 @@ from mlflow import MlflowClient
 from sklearn.metrics import mean_absolute_error
 
 from src.models.comparer_model import selectionner_champion
-from src.monitoring.chargement_evidently import (
-    ALIAS_CHAMPION, NOM_MODELE, charger_jeu_test, rapport_champion_vs_candidat,
-)
+from src.monitoring.chargement_evidently import ALIAS_CHAMPION, NOM_MODELE, charger_jeu_test, rapport_champion_vs_candidat
 
 log = logging.getLogger(__name__)
 
@@ -51,14 +48,18 @@ def promouvoir_candidat(version: int) -> dict:
     X_test, y_test = test.drop(columns=[cible, prediction]), test[cible]
     mae_candidat = float(mean_absolute_error(y_test, test[prediction]))
 
-    # Rapport avant la décision : « champion » désigne alors encore l'ancien champion.
+    # Rapport avant la décision : "champion" désigne alors encore l'ancien champion.
     rapport = False
     if version_champion() not in (None, int(version)):
         rapport = _journaliser_rapport_evidently(int(version), info["run_id"])
 
-    decision = selectionner_champion(
-        version=version, nouvelle_mae=mae_candidat, X_test=X_test, y_test=y_test)
+    decision = selectionner_champion(version=version, nouvelle_mae=mae_candidat, X_test=X_test, y_test=y_test)
     champion = version_champion()
     log.info("Promotion V%s : %s (champion actuel V%s)", version, decision, champion)
-    return {"version": int(version), "decision": decision, "version_champion": champion,
-            "mae_candidat": round(mae_candidat, 4), "rapport_evidently": rapport}
+    return {
+        "version": int(version),
+        "decision": decision,
+        "version_champion": champion,
+        "mae_candidat": round(mae_candidat, 4),
+        "rapport_evidently": rapport,
+    }

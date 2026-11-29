@@ -4,8 +4,9 @@ from zipfile import ZipFile
 import requests
 import pandas as pd 
 
-#DVF_URL = "https://static.data.gouv.fr/resources/demandes-de-valeurs-foncieres-geolocalisees/20261021-085741/dvf.csv.gz"
-DVF_URL = "https://static.data.gouv.fr/resources/demandes-de-valeurs-foncieres-geolocalisees/20260717-142041/dvf.csv.gz"
+DVF_URL = "https://static.data.gouv.fr/resources/demandes-de-valeurs-foncieres-geolocalisees/20261021-085741/dvf.csv.gz"
+# DVF_URL = "https://static.data.gouv.fr/resources/demandes-de-valeurs-foncieres-geolocalisees/20260717-142041/dvf.csv.gz"
+#DVF_URL = "https://www.data.gouv.fr/api/1/datasets/r/d7933994-2c66-4131-a4da-cf7cd18040a4"
 INSEE_URL = "https://www.insee.fr/fr/statistiques/fichier/2521169/comparateur_csv.zip"
 LYON_ARRONDISSEMENTS = {f"6938{i}" for i in range(1, 10)}
 

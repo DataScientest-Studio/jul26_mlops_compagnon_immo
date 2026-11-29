@@ -35,8 +35,7 @@ def entrainer(prepared_dataset_id=None, promouvoir=True):
 
     prepared_dataset_id : ID (hash DVC) du jeu préparé utilisé, fourni par la
     tâche 1 du DAG (tables de métadonnées).
-    promouvoir : True (défaut, comportement historique, utilisé par training_api) compare
-    et promeut le candidat dans la foulée ; False dans le DAG d'entraînement, où la
+    promouvoir: compare et promeut le candidat dans la foulée ; False dans le DAG d'entraînement, où la
     comparaison est la tâche 3 (src/models/promotion.py).
     """
     url = os.getenv("DATABASE_URL")
@@ -156,7 +155,7 @@ def entrainer(prepared_dataset_id=None, promouvoir=True):
 
         # Identifier le jeu d'évaluation
         mlflow.log_param("evaluation_id", evaluation_id)
-# ------------------------------------------------------------------------------------------
+
         # Déclarer les datasets utilisés par ce run dans MLflow.
         for nom, contexte, fichier, X_partie, y_partie in (
             ("transactions_train", "training", "train_set.parquet", X_train, y_train),
@@ -189,11 +188,7 @@ def entrainer(prepared_dataset_id=None, promouvoir=True):
             mlflow.log_input(
                 dataset,
                 context=contexte,
-                tags={
-                    "prepared_dataset_id": str(
-                        prepared_dataset_id or "inconnu"
-                    ),
-                },
+                tags={"prepared_dataset_id": str(prepared_dataset_id or "inconnu")},
             )
 
         predictions = pd.DataFrame({"prediction": y_pred})
@@ -202,7 +197,7 @@ def entrainer(prepared_dataset_id=None, promouvoir=True):
             chemin = Path(tmp) / "predictions_candidat.parquet"
             predictions.to_parquet(chemin, index=True)
             mlflow.log_artifact(str(chemin), artifact_path="evaluation")
-# ------------------------------------------------------------------------------------------
+
         # Artefacts pour Evidently (référence de drift + schéma) et lien DVC
         journaliser_artefacts_evidently(
             modele=modele,

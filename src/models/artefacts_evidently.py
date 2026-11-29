@@ -25,17 +25,15 @@ DOSSIER_ARTEFACTS = "evidently"          # dossier dans le run MLflow
 TAILLE_MAX_REFERENCE = 20_000            # lignes max pour la référence de drift
 
 
-def journaliser_artefacts_evidently(modele, X_train, X_test,
-                                    prepared_dataset_id=None):
-    """À appeler DANS le `with mlflow.start_run()` de training.py.
+def journaliser_artefacts_evidently(modele, X_train, X_test, prepared_dataset_id=None):
+    """Enregistre dans le run MLflow actif (à appeler dans le `with mlflow.start_run()` de training.py):
 
     Écrit dans le run actif :
-      - evidently/reference_train.parquet : échantillon d'entraînement
-        (4 entrées utilisateur + prédiction du modèle) -> référence du drift ;
+      - evidently/reference_train.parquet : échantillon d'entraînement + prédiction du modèle -> référence du drift ;
       - evidently/schema.json : description des colonnes ;
       - tag prepared_dataset_id : lien avec le snapshot DVC / tables de métadonnées.
     """
-    # 1. Référence de drift : échantillon du jeu d'entraînement
+    # Référence de drift : échantillon du jeu d'entraînement
     echantillon = X_train
     if len(echantillon) > TAILLE_MAX_REFERENCE:
         echantillon = echantillon.sample(TAILLE_MAX_REFERENCE, random_state=42)

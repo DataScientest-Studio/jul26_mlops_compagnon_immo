@@ -1,6 +1,5 @@
-# Configuration de sql_exporter (burningalchemist/sql_exporter).
-# DSN fourni par la variable d'environnement.
-# SQLEXPORTER_TARGET_DSN (voir docker-compose.yml) pour ne pas stocker de mot de passe.
+# Les métriques du journal API et les métadonnées restent disponibles.
+
 global:
   scrape_timeout_offset: 500ms
   min_interval: 0s
@@ -10,7 +9,7 @@ global:
 target:
   name: immobilier_db
   data_source_name: "postgres://placeholder@postgres:5432/immobilier_db?sslmode=disable"
-  collectors: [ml_monitoring, ml_pipeline]
+  collectors: [ml_pipeline]
 
 collector_files:
-  - "*.collector.yml"
+  - "ml_pipeline.collector.yml"

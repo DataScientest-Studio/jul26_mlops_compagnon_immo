@@ -1,6 +1,5 @@
-# Airflow 3.3.2 émet dagrun.duration.failed avec un tag dag_id.
-# DogStatsD nécessaire côté Airflow. Ne pas ajouter scale: 0.001 :
-# statsd_exporter convertit déjà les timers ms en secondes.
+# Métriques Airflow (DogStatsD) : durée des runs par état, heartbeat du scheduler, tâches.
+# Les durées sont déjà converties en secondes par statsd_exporter.
 mappings:
   - match: airflow.dagrun.duration.*
     name: airflow_dagrun_duration_seconds
@@ -23,8 +22,7 @@ mappings:
   - match: airflow.executor.open_slots
     name: airflow_executor_open_slots
 
-  # Limite la cardinalité: pas de labels run_id/task_id par défaut.
-  # Ces métriques ne sont pas nécessaires aux alertes et au dashboard livré.
+  # Les autres métriques non nécéssaires sont ignorées. Limitation de la cardinalité.
   - match: "."
     match_type: regex
     action: drop

@@ -1,12 +1,7 @@
-#----------------------------------------------------------------------------------------
-# Compagnon Immobilier : stack complète
-#   Existant : postgres, training_api, prediction_api, minio, mlflow
-#   Ajoutés   : db-init, minio-init, airflow-*, evidently-ui (option), sql_exporter, prometheus, grafana
-# Monitoring infrastructure.
-# Node Exporter et cAdvisor : hôte Docker Linux.
-# ------------------------------------------------------------------------------------
+# Compagnon Immobilier : stack complète (application, MLOps, supervision).
+# Node Exporter et cAdvisor (profil linux-host) supposent un hôte Docker Linux.
 
-# ----- configuration commune des services Airflow --------------------
+# Configuration commune des services Airflow
 x-airflow-common: &airflow-common
   build:
     context: .
@@ -31,18 +26,19 @@ x-airflow-common: &airflow-common
     AIRFLOW__METRICS__STATSD_PORT: "9125"
     AIRFLOW__METRICS__STATSD_PREFIX: airflow
     AIRFLOW__METRICS__STATSD_DATADOG_ENABLED: "true"
-    # Code du projet et services joignables depuis les tâches (DAG monitoring, futur DAG d'entraînement)
+    # Code du projet et services joignables depuis les tâches
     PYTHONPATH: /opt/airflow/projet
     MLFLOW_TRACKING_URI: http://mlflow:5000
     DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
     MONITORING_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
     EVIDENTLY_WORKSPACE: /evidently_workspace
-    MONITORING_WINDOW_DAYS: "7"
-    MONITORING_MIN_ROWS: "3"   # Nombre requêtes de prédiction minimum 
+    MONITORING_WINDOW_DAYS: "30" # Fenêtre glissante sur la date de journalisation des prédictions 
+    MONITORING_MIN_ROWS: "3"    # Nombre de prédictions minimum à réaliser avec le champion dans la fenêtre => création des observations dans monitoring.prediction_logs pour 
+                                # lancer le monitoring_dag. Pas assez de prédictions => Tasks skipped. Valeur métier par défaut: 100, réduit à 3 pour facilité les tests.
+
     # Versionnement DVC des jeux de données (DAG training_immobilier), stockage dans MinIO
     DVC_WORKSPACE: /opt/airflow/projet
     DVC_REMOTE_NAME: ${DVC_REMOTE_NAME:-minio}
-    ##DVC_S3_ENDPOINT: http://minio:9000
     DVC_GIT_USER_NAME: ${DVC_GIT_USER_NAME:-Airflow datasets}
     DVC_GIT_USER_EMAIL: ${DVC_GIT_USER_EMAIL:-airflow@localhost}
     # Dépôt bind-mounté: exception limitée à cette racine, sans configuration globale.
@@ -67,7 +63,7 @@ x-airflow-common: &airflow-common
 services:
 
   postgres:
-    image: postgres:16
+    image: postgres:16.16
     container_name: compagnon_postgres
     restart: unless-stopped
 
@@ -93,7 +89,7 @@ services:
       timeout: 5s
       retries: 5
 
-#------ PgAdmin 4 -----------
+# PgAdmin 4
   pgadmin:
     image: dpage/pgadmin4:9.19
     container_name: compagnon_pgadmin
@@ -119,11 +115,11 @@ services:
 
     networks:
       - compagnon_network
-  # ----- création idempotente des bases et du schéma monitoring ------
-  # Relancé à chaque "up" ; fonctionne aussi sur un volume postgres déjà initialisé
-  # (contrairement à /docker-entrypoint-initdb.d, qui ne s'exécute qu'une fois).
+
+  # Création des bases et du schéma monitoring, relancée à chaque "up" ;
+  # fonctionne aussi sur un volume PostgreSQL déjà initialisé.
   db-init:
-    image: postgres:16
+    image: postgres:16.16
     container_name: compagnon_db_init
     restart: "no"
     environment:
@@ -142,34 +138,10 @@ services:
         psql -d postgres -v ON_ERROR_STOP=1 -f /init/01-create-databases.sql
         psql -d "$$APP_DB" -v ON_ERROR_STOP=1 -f /sql/01_monitoring_schema.sql
         psql -d "$$APP_DB" -v ON_ERROR_STOP=1 -f /sql/02_metadata_schema.sql
-        psql -d "$$APP_DB" -v ON_ERROR_STOP=1 -f /sql/03_monitoring_latest_index.sql
         psql -d "$$APP_DB" -v ON_ERROR_STOP=1 -f /sql/04_metadata_git_dvc.sql
         psql -d "$$APP_DB" -v ON_ERROR_STOP=1 -f /sql/05_prediction_logs_complets.sql
     depends_on:
       postgres:
-        condition: service_healthy
-    networks:
-      - compagnon_network
-
-  training_api:
-    build:
-      context: .
-      dockerfile: Dockerfile.api
-    container_name: compagnon_training_api
-    restart: unless-stopped
-    command: uvicorn src.api.training_api:app --host 0.0.0.0 --port 8000
-    ports:
-      - "127.0.0.1:8002:8000"
-    environment:
-      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
-      MLFLOW_TRACKING_URI: http://mlflow:5000
-      JWT_SECRET_KEY: ${JWT_SECRET_KEY}
-      ADMIN_PASSWORD_HASH: ${ADMIN_PASSWORD_HASH}
-      USER_PASSWORD_HASH: ${USER_PASSWORD_HASH}
-    depends_on:
-      postgres:
-        condition: service_healthy
-      mlflow:
         condition: service_healthy
     networks:
       - compagnon_network
@@ -222,7 +194,7 @@ services:
     networks:
       - compagnon_network
 
-  # création des buckets MinIO ----------------------
+  # Création des buckets MinIO 
   minio-init:
     build:
       context: .
@@ -315,7 +287,7 @@ services:
     networks:
       - compagnon_network
 
-  # ----- Airflow 3 (LocalExecutor) -----------------------------------
+  # Airflow 3 (LocalExecutor)
   airflow-init:
     <<: *airflow-common
     container_name: compagnon_airflow_init
@@ -389,14 +361,12 @@ services:
       statsd-exporter:
         condition: service_started
 
-  # ----- interface Evidently ---------------------------
-  # Lancer avec : docker compose --profile ui up -d evidently-ui
+  # Interface Evidently
   evidently-ui:
     build:
       context: .
       dockerfile: Dockerfile.evidently
     container_name: compagnon_evidently_ui
-    profiles: ["ui"]
     restart: unless-stopped
     user: "${AIRFLOW_UID:-50000}:0"          # même user qu'Airflow : mêmes droits sur le volume
     command: evidently ui --workspace /evidently_workspace/workspace --host 0.0.0.0 --port 8001
@@ -410,32 +380,30 @@ services:
     networks:
       - compagnon_network
 
-  # ----- sql_exporter (immobilier_db -> métriques Prometheus) --------
+  # Métriques SQL de immobilier_db pour Prometheus
   sql_exporter:
     image: burningalchemist/sql_exporter:0.24.13
     container_name: compagnon_sql_exporter
     restart: unless-stopped
     command: ["-config.file=/etc/sql_exporter/sql_exporter.yml"]
     environment:
-      # Prioritaire sur data_source_name du fichier de configuration.
-      # Si le mot de passe contient des caractères spéciaux (@ : / ?), l'encoder en URL.
+      # Remplace data_source_name, encoder en URL les caractères spéciaux du mot de passe (@ : / ?)
       SQLEXPORTER_TARGET_DSN: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?sslmode=disable
     volumes:
       - ./monitoring/sql_exporter:/etc/sql_exporter:ro
     ports:
-      - "127.0.0.1:9399:9399"                # pour tester : curl localhost:9399/metrics
+      - "127.0.0.1:9399:9399"                # pour tester: curl localhost:9399/metrics
     depends_on:
       db-init:
         condition: service_completed_successfully
     networks:
       - compagnon_network
 
-  # ----- Monitoring PostgreSQL (distinct des métriques métier sql_exporter) --
+  # Métriques du serveur PostgreSQL
   postgres-exporter:
     image: quay.io/prometheuscommunity/postgres-exporter:v0.17.1
     restart: unless-stopped
     environment:
-      # Variables séparées : le mot de passe n'est pas concaténé dans une URL.
       DATA_SOURCE_URI: postgres:5432/${POSTGRES_DB}?sslmode=disable
       DATA_SOURCE_USER: ${POSTGRES_USER}
       DATA_SOURCE_PASS: ${POSTGRES_PASSWORD}
@@ -444,9 +412,8 @@ services:
         condition: service_healthy
     networks: [compagnon_network]
 
-  # ----- Hôte Docker Linux : pas le poste physique sur Docker Desktop --------
+  # Métriques de l'hôte Docker Linux (la VM sous Docker Desktop)
   node-exporter:
-    profiles: ["linux-host"]
     image: prom/node-exporter:v1.9.1
     restart: unless-stopped
     pid: host
@@ -457,12 +424,12 @@ services:
       - --collector.filesystem.mount-points-exclude=^/(dev|proc|sys|var/lib/docker/.+|var/lib/kubelet/.+)($$|/)
     volumes:
       #- /:/host:ro,rslave  #linux
-      - /:/host:ro          #windows
+      #- /:/host:ro         
+      - ${NODE_EXPORTER_ROOT_MOUNT:-/:/host:ro} 
     networks: [compagnon_network]
 
-  # cAdvisor nécessite l'accès privilégié à l'hôte. Ne pas exposer publiquement.
+  # Métriques des conteneurs, nécessite l'accès privilégié à l'hôte, port non publié
   cadvisor:
-    profiles: ["linux-host"]
     image: ghcr.io/google/cadvisor:0.55.1
     restart: unless-stopped
     privileged: true
@@ -490,7 +457,6 @@ services:
       - ./monitoring/statsd/mapping.yml:/etc/statsd/mapping.yml:ro
     networks: [compagnon_network]
 
-  # ----- Prometheus ----------------------------------
   prometheus:
     image: prom/prometheus:v3.15.1
     container_name: compagnon_prometheus
@@ -510,7 +476,6 @@ services:
     networks:
       - compagnon_network
 
-  # ----- Grafana -------
   grafana:
     image: grafana/grafana:13.3.0
     container_name: compagnon_grafana
@@ -522,7 +487,7 @@ services:
       GF_ANALYTICS_REPORTING_ENABLED: "false"
       GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
       GF_DEFAULT_TIMEZONE: Europe/Paris
-      # Optionnel, utilisé seulement si le modèle de contact point est activé.
+      # Webhook d'alerte optionnel (le contact point doit être activé)
       GRAFANA_ALERT_WEBHOOK_URL: ${GRAFANA_ALERT_WEBHOOK_URL:-}
     ports:
       - "127.0.0.1:3000:3000"

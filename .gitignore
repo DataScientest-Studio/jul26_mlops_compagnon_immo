@@ -58,7 +58,7 @@ target/
 
 # DotEnv configuration
 .env
-.env.example
+!.env.example
 
 # Database
 *.db
@@ -94,3 +94,8 @@ target/
 
 # .tmp/
 .tmp/
+
+# .json d'iniatialisation de pgAdmin contenant les valeur de POSTGRES_USER et POSTGRES_DB
+/docker/pgadmin/servers.json
+
+annexes/

@@ -5,8 +5,8 @@ providers:
     orgId: 1
     folder: Compagnon Immobilier
     type: file
-    disableDeletion: true
-    allowUiUpdates: false          # les dashboards viennent des fichiers JSON versionnés
+    disableDeletion: false
+    allowUiUpdates: false
     updateIntervalSeconds: 30
     options:
       path: /var/lib/grafana/dashboards

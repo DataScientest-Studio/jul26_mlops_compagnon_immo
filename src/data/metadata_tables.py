@@ -1,7 +1,7 @@
 """Tables de métadonnées (schéma `metadata` de immobilier_db).
 
 Le DDL est dans sql/02_metadata_schema.sql, complété par 04_metadata_git_dvc.sql
-(appliqués au démarrage par le service db-init) ;
+(appliqués au démarrage par le service db-init).
 `creer_tables()` le rejoue par sécurité, ce qui permet aussi de lancer le DAG
 sur une base qui n'a pas été initialisée par db-init.
 """
@@ -33,8 +33,8 @@ def creer_tables() -> None:
     try:
         with engine.begin() as cx:
             for nom in FICHIERS_SQL:
-                cx.exec_driver_sql(
-                    (DOSSIER_SQL / nom).read_text(encoding="utf-8").replace("%", "%%"))
+                sql = (DOSSIER_SQL / nom).read_text(encoding="utf-8")
+                cx.exec_driver_sql(sql.replace("%", "%%"))
     finally:
         engine.dispose()
 
@@ -131,7 +131,7 @@ def enregistrer_decision(version: int, decision: str, version_champion: int) -> 
         with engine.begin() as cx:
             cx.execute(text("UPDATE metadata.model_versions SET decision = :d WHERE model_version = :v"),
                        {"d": decision, "v": int(version)})
-            # En deux requêtes : l'index unique interdit deux champions, même un instant.
+            # En deux requêtes : l'index unique interdit deux champions.
             cx.execute(text("UPDATE metadata.model_versions SET est_champion = FALSE "
                             "WHERE est_champion AND model_version <> :c"), {"c": int(version_champion)})
             cx.execute(text("UPDATE metadata.model_versions SET est_champion = TRUE, "

@@ -6,9 +6,7 @@ scrape_configs:
   - job_name: prometheus
     static_configs:
       - targets: ["localhost:9090"]
-
-  # Métriques ML (drift, volumes, prédictions) lues dans immobilier_db par sql_exporter.
-  # Elles ne changent qu'à chaque run du DAG de monitoring : inutile de scruter plus souvent.
+    # Agrégats du journal des prédictions et des métadonnées, lus dans PostgreSQL.
   - job_name: sql_exporter
     scrape_interval: 60s
     static_configs:
@@ -47,8 +45,7 @@ scrape_configs:
     static_configs:
       - targets: ["mlflow:5000"]
 
-  # Endpoint natif v3 de l'image MinIO existante, sans exporter supplémentaire.
-  # Un endpoint absent ou refusé reste visible via up=0, jamais remplacé par zéro.
+# Métriques S3 de MinIO (API v3).
   - job_name: minio
     metrics_path: /minio/metrics/v3
     static_configs:

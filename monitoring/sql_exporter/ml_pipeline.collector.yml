@@ -1,10 +1,10 @@
-# Collecteur sql_exporter : état du pipeline de données et des modèles (schémas metadata et monitoring).
+# Collecteur sql_exporter : état des données, des modèles et du journal des prédictions.
 collector_name: ml_pipeline
 
 metrics:
   - metric_name: ml_champion_version
     type: gauge
-    help: "Numéro de version MLflow du modèle champion (0 si aucun)."
+    help: "Version MLflow du modèle champion (0 si aucun)."
     values: [version]
     query: |
       SELECT COALESCE(MAX(model_version) FILTER (WHERE est_champion), 0)::float AS version
@@ -18,11 +18,11 @@ metrics:
     query: |
       SELECT model_version::text AS model_version, score, est_champion::text AS champion, value
       FROM (
-        SELECT model_version, est_champion, 'mae'    AS score, mae    AS value FROM metadata.model_versions
+        SELECT model_version, est_champion, 'mae' AS score, mae AS value FROM metadata.model_versions
         UNION ALL
-        SELECT model_version, est_champion, 'rmse'   AS score, rmse   AS value FROM metadata.model_versions
+        SELECT model_version, est_champion, 'rmse' AS score, rmse AS value FROM metadata.model_versions
         UNION ALL
-        SELECT model_version, est_champion, 'r2'     AS score, r2     AS value FROM metadata.model_versions
+        SELECT model_version, est_champion, 'r2' AS score, r2 AS value FROM metadata.model_versions
         UNION ALL
         SELECT model_version, est_champion, 'mae_cv' AS score, mae_cv AS value FROM metadata.model_versions
       ) s
@@ -46,7 +46,7 @@ metrics:
 
   - metric_name: ml_dataset_loaded_info
     type: gauge
-    help: "ID DVC (12 premiers caractères du MD5) du jeu préparé actuellement chargé. Valeur toujours 1."
+    help: "Jeu préparé chargé (12 premiers caractères de son ID DVC) ; valeur toujours 1."
     key_labels: [table_name, prepared_dataset_id]
     values: [un]
     query: |
@@ -55,7 +55,7 @@ metrics:
 
   - metric_name: ml_dataset_versions
     type: gauge
-    help: "Nombre de versions de jeux de données connues (kind = dvf, insee, prepared)."
+    help: "Nombre de versions de jeux de données (kind : dvf, insee, prepared)."
     key_labels: [kind]
     values: [nb]
     query: |
@@ -65,7 +65,7 @@ metrics:
 
   - metric_name: ml_predictions_24h
     type: gauge
-    help: "Prédictions journalisées dans monitoring.prediction_logs sur les dernières 24 h, par version."
+    help: "Prédictions journalisées sur les dernières 24 h, par version."
     key_labels: [model_version]
     values: [nb]
     query: |

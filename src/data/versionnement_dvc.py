@@ -31,17 +31,15 @@ def _env() -> dict:
 
 
 def _commande(*args: str) -> str:
-    res = subprocess.run(args, cwd=dossier_depot(), env=_env(),
-                         capture_output=True, text=True)
+    res = subprocess.run(args, cwd=dossier_depot(), env=_env(), capture_output=True, text=True)
     if res.returncode:
-        raise RuntimeError(f"Commande {args[0]} échouée ({res.returncode}) :\n"
-                           f"{res.stdout}\n{res.stderr}")
+        raise RuntimeError(f"Commande {args[0]} échouée ({res.returncode}) :\n{res.stdout}\n{res.stderr}")
     log.info("%s", res.stdout.strip())
     return res.stdout.strip()
 
 
 def initialiser_depot() -> Path:
-    """Vérifie l'initialisation ; ne crée ni dépôt, ni clone, ni branche."""
+    """Vérifie que le dépôt Git et DVC sont initialisés."""
     depot = dossier_depot()
     racine = Path(_commande("git", "rev-parse", "--show-toplevel")).resolve()
     if racine != depot or not (depot / ".dvc").is_dir():
@@ -50,6 +48,7 @@ def initialiser_depot() -> Path:
 
 
 def _chemin(chemin_relatif: str) -> Path:
+    """Chemin d'un fichier Parquet de `raw/` ou `prepared/`, à l'intérieur du dépôt."""
     relatif = Path(chemin_relatif)
     depot = dossier_depot()
     cible = depot / relatif
@@ -63,7 +62,7 @@ def _chemin(chemin_relatif: str) -> Path:
 
 
 def ecrire_parquet(df: pd.DataFrame, chemin_relatif: str, metadonnees: dict) -> Path:
-    """Métadonnées dans le schéma, avant dvc add, sans colonnes métier ajoutées."""
+    """Écrit le Parquet avec ses métadonnées dans le schéma, avant `dvc add`."""
     initialiser_depot()
     cible = _chemin(chemin_relatif)
     cible.parent.mkdir(parents=True, exist_ok=True)
@@ -95,7 +94,7 @@ def lire_parquet(chemin_relatif: str) -> pd.DataFrame:
 
 
 def versionner_fichier(chemin_relatif: str) -> dict:
-    """Les scripts gèrent add/push/commit ; seul DVC calcule le hash."""
+    """Versionne le fichier avec les scripts DVC (add, push, commit) et retourne son identité."""
     depot = initialiser_depot()
     fichier = _chemin(chemin_relatif)
     if not fichier.is_file():
@@ -107,7 +106,6 @@ def versionner_fichier(chemin_relatif: str) -> dict:
     if sortie.get("hash", "md5") != "md5" or not re.fullmatch(r"[0-9a-f]{32}", md5):
         raise RuntimeError(f"Empreinte DVC inattendue dans {pointeur}")
     commit = _commande("git", "rev-parse", "HEAD")
-    # DVC résout lui-même la disposition physique des objets du remote.
     uri = dvc.api.get_url(chemin_relatif, repo=str(depot), rev=commit,
                           remote=os.getenv("DVC_REMOTE_NAME", "minio"))
     return {"id": md5, "chemin_dvc": chemin_relatif,
@@ -117,10 +115,10 @@ def versionner_fichier(chemin_relatif: str) -> dict:
 
 
 def restaurer(revision_git: str, chemin_dvc: str) -> Path:
-    """Sélection explicite d'un ancien pointeur puis pull, dans le même dépôt.
+    """Restaure un ancien pointeur DVC puis récupère le dataset correspondant.
 
-    Maintenance uniquement, DAG suspendu. HEAD et l'index restent inchangés.
-    Refuse d'écraser un pointeur ou un dataset modifié. Aucune reconstruction YAML.
+    À utiliser DAG suspendu. HEAD et l'index ne changent pas ; un pointeur ou un dataset
+    modifié bloque la restauration.
     """
     depot = initialiser_depot()
     fichier = _chemin(chemin_dvc)

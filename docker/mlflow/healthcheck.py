@@ -1,6 +1,5 @@
-"""Disponibilité MLflow : HTTP + accès lecture au backend SQL et au bucket.
+"""Disponibilité MLflow : HTTP + accès lecture au backend SQL et au bucket d'artefacts."""
 
-"""
 import json
 import os
 from urllib.request import Request, urlopen
@@ -20,7 +19,7 @@ def verifier():
     )
 
     with urlopen(request, timeout=4) as response:
-        json.load(response)  # Requête SQL de lecture, pas seulement /health.
+        json.load(response)
     boto3.client(
         "s3",
         endpoint_url=os.environ["MLFLOW_S3_ENDPOINT_URL"],

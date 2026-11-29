@@ -5,9 +5,6 @@ import time
 import uuid
 from decimal import Decimal
 from uuid import UUID
-
-
-
 import os
 
 import requests
@@ -40,15 +37,14 @@ class Logement(BaseModel):
 class PrixReel(BaseModel):
     prix_total_reel: Decimal = Field(gt=0, allow_inf_nan=False)
 
-# --- Métriques Prometheus (exposées sur GET /metrics) -------------------------------------
+# Métriques Prometheus (exposées sur GET /metrics)
 HTTP_REQUETES = Counter("http_requests_total", "Requêtes HTTP", ["method", "path", "status"])
-HTTP_LATENCE = Histogram("http_request_duration_seconds", "Durée des requêtes HTTP", ["method", "path"])
+HTTP_LATENCE = Histogram("http_request_duration_seconds", "Durée des requêtes HTTP", ["method", "path", "status"])
 PREDICTIONS = Counter("predictions_total", "Prédictions servies", ["model_version", "type_local"])
 PREDICTION_ERREURS = Counter("prediction_errors_total", "Prédictions en échec", ["type"])
 PRIX_M2 = Histogram("prediction_prix_m2_estime", "Prix au m2 estimé (EUR)",
                     buckets=[1000, 1500, 2000, 2500, 3000, 3500, 4000, 4500, 5000, 6000, 7000, 8000, 10000])
-JOURNAL_ERREURS = Counter("prediction_log_errors_total",
-                          "Échecs d'écriture dans monitoring.prediction_logs")
+JOURNAL_ERREURS = Counter("prediction_log_errors_total", "Échecs d'écriture dans monitoring.prediction_logs")
 
 app = FastAPI(title="Compagnon Immobilier - Prediction")
 app.include_router(router)
@@ -66,7 +62,7 @@ async def mesurer_http(request: Request, call_next):
         chemin = route.path if route is not None else "inconnu"   # évite l'explosion des labels
         if chemin != "/metrics":
             HTTP_REQUETES.labels(request.method, chemin, str(statut)).inc()
-            HTTP_LATENCE.labels(request.method, chemin).observe(time.perf_counter() - debut)
+            HTTP_LATENCE.labels(request.method, chemin, str(statut)).observe(time.perf_counter() - debut)
 
 
 @app.post("/predict/")
@@ -97,7 +93,7 @@ def prediction(logement: Logement, taches: BackgroundTasks, user=Depends(verifie
     PREDICTIONS.labels(str(resultat["model_version"]), logement.type_local).inc()
     PRIX_M2.observe(resultat["prix_m2_estime"])
 
-    # Journal au mieux en arrière-plan : le Request ID ne garantit pas la persistance.
+    # Écriture du journal en arrière-plan
     caracteristiques = resultat.pop("caracteristiques")
     taches.add_task(
         enregistrer_prediction,
@@ -112,10 +108,7 @@ def prediction(logement: Logement, taches: BackgroundTasks, user=Depends(verifie
 
 
 @app.put("/predictions/{request_id}/prix-reel")
-def ajouter_prix_reel(request_id: UUID, retour: PrixReel,
-                      user=Depends(verifier_utilisateur)):
-    # Même autorisation user/admin que /predict/ ; pas de propriété par utilisateur
-    # dans le journal actuel de cette application de démonstration.
+def ajouter_prix_reel(request_id: UUID, retour: PrixReel, user=Depends(verifier_utilisateur)):
     try:
         return renseigner_prix_reel(str(request_id), retour.prix_total_reel)
     except LookupError as exc:
