@@ -13,7 +13,6 @@ Airflow coordonne les traitements, DVC versionne les datasets, Evidently analyse
 
 L’objectif est de construire une solution reproductible et maintenable, dont les données, modèles et prédictions sont identifiables.
 
-Pour les contrats entre composants, les paramètres et les précautions d’exploitation, consulter l’[architecture détaillée](./annexes/compagnon_immo_architecture_detaillee.md).
 
 ## Sommaire
 
@@ -414,5 +413,3 @@ Trois règles d'alerte Grafana sont provisionnées en vue d'une exploitation fut
 ├── annexes/                     # Annexe d'architecture détaillée
 └── README.md
 ```
-
-L’[annexe d’architecture](./annexes/compagnon_immo_architecture_detaillee.md) complète ce README pour l’exploitation, les contrats techniques et les limites connues.
