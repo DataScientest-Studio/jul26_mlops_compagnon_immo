@@ -326,11 +326,11 @@ Cette mise en place permet de détecter rapidement les erreurs, de fiabiliser le
 
 Deux DAGs séparent les traitements longs du service de prédiction :
 
-Training DAG  :
-![Intégration continue](./reports/figures/airflow_training_dag.png)
-Monitoring DAG :
-![Intégration continue](./reports/figures/airflow_monitoring_dag.png)
 
+<!-- ![Intégration continue](./reports/figures/airflow_training_dag.png)
+![Intégration continue](./reports/figures/airflow_monitoring_dag.png) -->
+
+![Intégration continue](./streamlit/images/airflow_dag.png)
 | DAG | Rôle | Déclenchement |
 |---|---|---|
 | `training_immobilier` | Collecte, préparation, versionnement, chargement, entraînement et promotion conditionnelle | Manuel |
@@ -343,11 +343,9 @@ Airflow gère l’ordre des tâches, les reprises et les logs. Les données volu
 ## 9. Monitoring et supervision
 
 ### 9.1. Suivi ML avec Evidently
-Model Quality :
+
 ![Intégration continue](./reports/figures/evidently_model_quality.png)
-Input Drift :
 ![Intégration continue](./reports/figures/evidently_input_Drift.png)
-Production Drift :
 ![Intégration continue](./reports/figures/evidently_production_Drift.png)
 
 Le monitoring compare les entrées journalisées du champion à une référence d’entraînement conservée dans ses artefacts MLflow. Il analyse les 30 derniers jours de prédictions et ignore le calcul si le volume configuré est insuffisant.
@@ -375,13 +373,9 @@ Après modification, appliquer avec `docker compose up -d`, puis réappliquer la
 Le planning du DAG se règle dans `dags/monitoring_dag.py` (paramètre `schedule`).
 
 ### 9.2. Supervision avec Prometheus et Grafana
-Api de prédiction :
+
 ![Intégration continue](./reports/figures/grafana_api_dashboard.png)
-
-Santé Infrastructure hôte & services :
 ![Intégration continue](./reports/figures/grafana_infrastructure_dashboard_A.png)
-
-Provisioning - Alerting :
 ![Intégration continue](./reports/figures/grafana_provisioning_alerting.png)
 
 Prometheus collecte `/metrics` sur l’API et les métriques techniques des services et exporters. SQL Exporter complète cette observation par les volumes du journal PostgreSQL.
