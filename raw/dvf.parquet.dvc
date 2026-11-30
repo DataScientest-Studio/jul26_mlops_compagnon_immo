@@ -1,0 +1,5 @@
+outs:
+- md5: 96e7c554d5a7aab9fbe06a07580b1c02
+  size: 14278069
+  hash: md5
+  path: dvf.parquet

@@ -1,0 +1,15 @@
+# Les métriques du journal API et les métadonnées restent disponibles.
+
+global:
+  scrape_timeout_offset: 500ms
+  min_interval: 0s
+  max_connections: 3
+  max_idle_connections: 3
+
+target:
+  name: immobilier_db
+  data_source_name: "postgres://placeholder@postgres:5432/immobilier_db?sslmode=disable"
+  collectors: [ml_pipeline]
+
+collector_files:
+  - "ml_pipeline.collector.yml"
