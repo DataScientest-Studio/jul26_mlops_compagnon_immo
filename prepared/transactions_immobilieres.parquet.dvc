@@ -1,0 +1,5 @@
+outs:
+- md5: 363666ee2a04cc1f24c4c0937fd8c48a
+  size: 4844034
+  hash: md5
+  path: transactions_immobilieres.parquet

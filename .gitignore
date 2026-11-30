@@ -58,6 +58,7 @@ target/
 
 # DotEnv configuration
 .env
+!.env.example
 
 # Database
 *.db
@@ -87,3 +88,14 @@ target/
 
 # Mypy cache
 .mypy_cache/
+
+# venv
+.venv/
+
+# .tmp/
+.tmp/
+
+# .json d'iniatialisation de pgAdmin contenant les valeur de POSTGRES_USER et POSTGRES_DB
+/docker/pgadmin/servers.json
+
+annexes/

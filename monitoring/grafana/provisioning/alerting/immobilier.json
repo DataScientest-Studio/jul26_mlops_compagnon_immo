@@ -1,0 +1,259 @@
+{
+  "apiVersion": 1,
+  "deleteRules": [
+    {
+      "orgId": 1,
+      "uid": "immo-drift-champion"
+    },
+    {
+      "orgId": 1,
+      "uid": "immo-dag-failed"
+    },
+    {
+      "orgId": 1,
+      "uid": "immo-drift-stale"
+    },
+    {
+      "orgId": 1,
+      "uid": "immo-ml-collection-down"
+    }
+  ],
+  "groups": [
+    {
+      "orgId": 1,
+      "name": "supervision-immobilier",
+      "folder": "Compagnon Immobilier",
+      "interval": "1m",
+      "rules": [
+        {
+          "uid": "immo-api-down",
+          "title": "API de prédiction indisponible",
+          "condition": "C",
+          "data": [
+            {
+              "refId": "A",
+              "relativeTimeRange": {
+                "from": 900,
+                "to": 0
+              },
+              "datasourceUid": "prometheus",
+              "model": {
+                "datasource": {
+                  "type": "prometheus",
+                  "uid": "prometheus"
+                },
+                "editorMode": "code",
+                "expr": "max(up{job=\"inference_api\"}) or vector(0)",
+                "instant": true,
+                "range": false,
+                "intervalMs": 1000,
+                "maxDataPoints": 43200,
+                "refId": "A"
+              }
+            },
+            {
+              "refId": "C",
+              "relativeTimeRange": {
+                "from": 0,
+                "to": 0
+              },
+              "datasourceUid": "__expr__",
+              "model": {
+                "type": "threshold",
+                "expression": "A",
+                "refId": "C",
+                "conditions": [
+                  {
+                    "type": "query",
+                    "evaluator": {
+                      "type": "lt",
+                      "params": [
+                        1
+                      ]
+                    },
+                    "operator": {
+                      "type": "and"
+                    },
+                    "reducer": {
+                      "type": "last",
+                      "params": []
+                    },
+                    "query": {
+                      "params": [
+                        "C"
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ],
+          "noDataState": "Alerting",
+          "execErrState": "Alerting",
+          "for": "2m",
+          "isPaused": false,
+          "annotations": {
+            "summary": "Prometheus ne peut plus lire /metrics de l'API depuis 2 minutes",
+            "description": "Prometheus n'arrive plus à lire les métriques de l'API depuis 2 minutes : l'API est arrêtée ou injoignable. Vérifier le conteneur prediction_api."
+          },
+          "labels": {
+            "project": "compagnon-immobilier",
+            "severity": "critical"
+          }
+        },
+        {
+          "uid": "immo-statsd-down",
+          "title": "Collecte StatsD Airflow indisponible",
+          "condition": "C",
+          "data": [
+            {
+              "refId": "A",
+              "relativeTimeRange": {
+                "from": 900,
+                "to": 0
+              },
+              "datasourceUid": "prometheus",
+              "model": {
+                "datasource": {
+                  "type": "prometheus",
+                  "uid": "prometheus"
+                },
+                "editorMode": "code",
+                "expr": "max(up{job=\"airflow_statsd\"}) or vector(0)",
+                "instant": true,
+                "range": false,
+                "intervalMs": 1000,
+                "maxDataPoints": 43200,
+                "refId": "A"
+              }
+            },
+            {
+              "refId": "C",
+              "relativeTimeRange": {
+                "from": 0,
+                "to": 0
+              },
+              "datasourceUid": "__expr__",
+              "model": {
+                "type": "threshold",
+                "expression": "A",
+                "refId": "C",
+                "conditions": [
+                  {
+                    "type": "query",
+                    "evaluator": {
+                      "type": "lt",
+                      "params": [
+                        1
+                      ]
+                    },
+                    "operator": {
+                      "type": "and"
+                    },
+                    "reducer": {
+                      "type": "last",
+                      "params": []
+                    },
+                    "query": {
+                      "params": [
+                        "C"
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ],
+          "noDataState": "Alerting",
+          "execErrState": "Alerting",
+          "for": "2m",
+          "isPaused": false,
+          "annotations": {
+            "summary": "La collecte des événements Airflow est indisponible",
+            "description": "Prometheus ne lit plus les métriques Airflow : les échecs de DAG ne sont plus visibles. Vérifier le conteneur statsd-exporter."
+          },
+          "labels": {
+            "project": "compagnon-immobilier",
+            "severity": "critical"
+          }
+        },
+        {
+          "uid": "immo-scheduler-silent",
+          "title": "Scheduler Airflow silencieux",
+          "condition": "C",
+          "data": [
+            {
+              "refId": "A",
+              "relativeTimeRange": {
+                "from": 900,
+                "to": 0
+              },
+              "datasourceUid": "prometheus",
+              "model": {
+                "datasource": {
+                  "type": "prometheus",
+                  "uid": "prometheus"
+                },
+                "editorMode": "code",
+                "expr": "sum(increase(airflow_scheduler_heartbeat_total{job=\"airflow_statsd\"}[3m])) or vector(0)",
+                "instant": true,
+                "range": false,
+                "intervalMs": 1000,
+                "maxDataPoints": 43200,
+                "refId": "A"
+              }
+            },
+            {
+              "refId": "C",
+              "relativeTimeRange": {
+                "from": 0,
+                "to": 0
+              },
+              "datasourceUid": "__expr__",
+              "model": {
+                "type": "threshold",
+                "expression": "A",
+                "refId": "C",
+                "conditions": [
+                  {
+                    "type": "query",
+                    "evaluator": {
+                      "type": "lt",
+                      "params": [
+                        1
+                      ]
+                    },
+                    "operator": {
+                      "type": "and"
+                    },
+                    "reducer": {
+                      "type": "last",
+                      "params": []
+                    },
+                    "query": {
+                      "params": [
+                        "C"
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ],
+          "noDataState": "Alerting",
+          "execErrState": "Alerting",
+          "for": "5m",
+          "isPaused": false,
+          "annotations": {
+            "summary": "Aucun heartbeat Airflow récent",
+            "description": "Le scheduler Airflow n'envoie plus de battements depuis 5 minutes : il est arrêté ou le flux DogStatsD est coupé. Vérifier airflow-scheduler."
+          },
+          "labels": {
+            "project": "compagnon-immobilier",
+            "severity": "critical"
+          }
+        }
+      ]
+    }
+  ]
+}
